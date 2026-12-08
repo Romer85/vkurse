@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f1fb">
+<title>Вкурсе — квиз о тебе для друзей</title>
+<meta name="description" content="Создай квиз о себе за 30 секунд и узнай, кто из друзей знает тебя лучше всех. Мини-игра для ВК и ОК.">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --ink:#171528;--ink-soft:#625d7d;--paper:#f4f1fb;--card:#fff;--line:#e8e2f4;
+  --vk:#3d6dff;--vk-deep:#6a3dff;--sun:#ff9f1c;--mint:#12b981;--rose:#ff5470;
+  --shadow:0 18px 44px -24px rgba(45,30,110,.38);--radius:24px;
+}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;min-height:100dvh;color:var(--ink);background:var(--paper);line-height:1.4;
+  font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(900px 620px at 8% -8%,#dbe6ff,transparent 58%),
+  radial-gradient(760px 560px at 108% 2%,#ffe4c8,transparent 55%),
+  radial-gradient(820px 640px at 50% 112%,#e4dbff,transparent 60%),
+  #f4f1fb}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
+.app{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:14px 18px calc(26px + env(safe-area-inset-bottom))}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 0 10px}
+.brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
+.brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:21px;background:linear-gradient(140deg,#4b7bff,#7a3dff);box-shadow:0 10px 22px -10px rgba(90,60,255,.8)}
+.brand-name{font-weight:900;font-size:20px;letter-spacing:-.03em;line-height:1}
+.brand-name span{color:var(--vk-deep)}
+.sound{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:17px;cursor:pointer;display:grid;place-items:center}
+.sound:active{transform:scale(.95)}
+.screen{animation:rise .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.eyebrow{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:var(--vk-deep);margin:8px 0 6px;text-transform:lowercase}
+h1{margin:0 0 12px;font-size:clamp(30px,7.4vw,40px);line-height:1.05;letter-spacing:-.035em;font-weight:900}
+h1.h2{font-size:clamp(26px,6.4vw,33px);line-height:1.1}
+.hl{background:linear-gradient(115deg,#3d6dff,#8a3dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:0 0 18px;font-size:15.5px;line-height:1.5;color:var(--ink-soft)}
+.btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:800;font-size:16px;border-radius:16px;padding:15px 20px;display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;text-decoration:none;transition:transform .12s ease,box-shadow .2s ease,background .2s ease}
+.btn:active{transform:scale(.975)}
+.btn-primary{background:linear-gradient(135deg,#4b7bff,#7a3dff);color:#fff;box-shadow:0 16px 32px -16px rgba(90,60,255,.95)}
+.btn-ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:0 8px 22px -18px rgba(45,30,110,.5)}
+.btn-soft{background:rgba(61,109,255,.1);color:var(--vk-deep)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn.vk{background:#0a7cff;color:#fff}
+.btn.ok{background:#f7931e;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 18px}
+.chip{font-size:12.5px;font-weight:700;padding:7px 11px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--ink-soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.field{display:block;margin:0 0 14px}
+.field:last-child{margin-bottom:0}
+.field > span{display:block;margin-bottom:7px;font-size:13px;font-weight:800;color:var(--ink-soft)}
+input[type=text]{width:100%;font:inherit;font-weight:700;color:var(--ink);background:#fbfaff;border:1.5px solid var(--line);border-radius:15px;padding:14px 16px;outline:none}
+input[type=text]:focus{border-color:var(--vk);box-shadow:0 0 0 4px rgba(61,109,255,.14)}
+input::placeholder{color:#a49dbb;font-weight:600}
+.emoji-row{display:flex;flex-wrap:wrap;gap:8px}
+.emoji-btn{width:46px;height:46px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:22px;cursor:pointer;display:grid;place-items:center;transition:.15s}
+.emoji-btn[aria-pressed=true]{border-color:var(--vk);background:rgba(61,109,255,.1);transform:translateY(-1px)}
+.stack{display:grid;gap:10px;margin-top:12px}
+.peek{margin:4px 0 16px;background:#fff;border:1px solid var(--line);border-radius:26px;padding:16px;box-shadow:var(--shadow);transform:rotate(-1.1deg)}
+.peek-top{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900;margin-bottom:8px}
+.live{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(18,185,129,.18)}
+.peek-count{margin-left:auto;font-weight:700;color:var(--ink-soft);font-size:12px}
+.prow{display:flex;align-items:center;gap:10px;padding:7px 4px}
+.pmed{width:20px;text-align:center;font-size:15px}
+.pav{width:34px;height:34px;border-radius:50%;background:#f2eefc;display:grid;place-items:center;font-size:18px}
+.pname{flex:1;font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppct{font-weight:900;font-size:14px;color:var(--vk-deep)}
+.peek-foot{margin-top:8px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--ink-soft);font-weight:600;text-align:center}
+.have{margin-top:12px}
+.qlist{margin-top:6px}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px;margin:12px 0;box-shadow:0 10px 26px -24px rgba(45,30,110,.6)}
+.qno{font-size:12px;font-weight:800;color:var(--vk-deep);letter-spacing:.03em}
+.qcard h3{margin:4px 0 12px;font-size:16.5px;line-height:1.25;letter-spacing:-.01em}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;font-weight:700;font-size:14.5px;color:var(--ink);background:#fbfaff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;transition:.15s}
+.opt:hover{border-color:#cfc7ea}
+.opt:active{transform:scale(.99)}
+.opt[aria-pressed=true]{background:rgba(61,109,255,.09);border-color:var(--vk);color:var(--vk-deep)}
+.opt.big{padding:17px 15px;font-size:16px}
+.letter{flex:0 0 auto;width:23px;height:23px;border-radius:8px;display:grid;place-items:center;background:#eee9fb;color:var(--ink-soft);font-size:11.5px;font-weight:900}
+.opt[aria-pressed=true] .letter{background:var(--vk);color:#fff}
+.dock{position:sticky;bottom:0;margin-top:16px;padding:12px 0 8px;background:linear-gradient(180deg,rgba(244,241,251,0),rgba(244,241,251,.94) 42%);z-index:6}
+.progress{height:6px;border-radius:99px;background:#e6e0f5;overflow:hidden;margin:0 0 10px}
+.progress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#4b7bff,#8a3dff);transition:width .3s ease}
+.success-badge{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;margin:6px auto 14px;color:#fff;font-size:38px;font-weight:900;background:linear-gradient(140deg,#12b981,#0aa7a0);box-shadow:0 16px 30px -16px rgba(18,185,129,.8)}
+.quiz-card{display:flex;align-items:center;gap:14px;padding:14px;margin-bottom:14px}
+.quiz-card .avatar{width:56px;height:56px;font-size:28px;margin:0}
+.quiz-card b{display:block;font-size:16px}
+.quiz-card span{font-size:13px;color:var(--ink-soft);font-weight:600}
+.linkbox{display:flex;gap:8px;margin-bottom:12px}
+.linkbox input{flex:1;min-width:0;font-size:13px}
+.linkbox .btn{width:auto;padding:0 16px;font-size:13.5px;flex:0 0 auto}
+.linkhint{margin:-4px 0 12px;font-size:12px;font-weight:600;color:var(--ink-soft)}
+.socrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
+.invite{text-align:center;padding-top:6px}
+.avatar{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:50px;margin:0 auto 14px;background:linear-gradient(140deg,#e7eeff,#f3ecff);border:1px solid var(--line)}
+.invite .card{text-align:left;margin-top:4px}
+.qhead{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:var(--ink-soft);margin-top:2px}
+.linkbtn{background:none;border:0;padding:4px;color:var(--ink-soft);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.qtitle{margin:6px 0 18px;font-size:clamp(23px,6vw,30px);line-height:1.15;letter-spacing:-.03em;font-weight:900}
+.options{display:grid;gap:10px}
+.result{text-align:center;padding-top:2px}
+.ring{position:relative;width:190px;height:190px;margin:6px auto 2px}
+.ring svg{display:block}
+.ring .num{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:56px;font-size:56px;font-weight:900;letter-spacing:-.04em}
+.ring .num small{font-size:22px;font-weight:800;color:var(--ink-soft);margin-left:2px}
+.verdict-emoji{font-size:44px;line-height:1;margin-top:6px}
+.verdict-title{margin:8px 0 4px;font-size:clamp(24px,6vw,30px);line-height:1.12;letter-spacing:-.03em;font-weight:900}
+.verdict-sub{margin:0 0 16px;color:var(--ink-soft);font-weight:600}
+.result-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.result-actions .btn{padding:13px 12px;font-size:14px}
+.breakdown{text-align:left;margin-bottom:14px}
+.breakdown h3{margin:0 0 6px;font-size:15px;letter-spacing:-.01em}
+.brow{padding:12px 0;border-top:1px solid var(--line)}
+.brow:first-of-type{border-top:0;padding-top:4px}
+.bq{font-weight:800;font-size:14.5px;margin-bottom:3px}
+.ba{font-size:13.5px;color:var(--ink-soft);line-height:1.45}
+.bok{color:#0a9b6d;font-weight:800}
+.bno{color:#e2455f;font-weight:800}
+.board{padding:8px 10px;margin-bottom:14px}
+.lrow{display:flex;align-items:center;gap:11px;padding:11px 8px;border-radius:14px}
+.lrow + .lrow{border-top:1px solid var(--line)}
+.lrow.me{background:rgba(61,109,255,.08);border-top-color:transparent}
+.lplace{width:28px;text-align:center;font-weight:900;font-size:14px;color:var(--ink-soft)}
+.lav{width:40px;height:40px;border-radius:50%;background:#f2eefc;display:grid;place-items:center;font-size:21px;flex:0 0 auto}
+.lname{flex:1;font-weight:800;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lname em{font-style:normal;font-size:11px;font-weight:800;color:var(--vk-deep);background:rgba(61,109,255,.12);padding:2px 7px;border-radius:99px;margin-left:6px}
+.lpct{font-weight:900;font-size:15px;color:var(--vk-deep)}
+.empty{padding:26px 12px;text-align:center;color:var(--ink-soft);font-weight:600;font-size:14px}
+.overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:rgba(20,18,32,.66);backdrop-filter:blur(6px);animation:fade .2s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.ovcard{width:min(92vw,390px);max-height:92dvh;overflow:auto;text-align:center}
+.ovcard img{display:block;width:100%;border-radius:18px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.ovacts{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px}
+.ovacts .btn{padding:13px 16px;font-size:14.5px}
+.ovhint{margin:10px 0 0;font-size:12.5px;color:rgba(255,255,255,.8);font-weight:600}
+.foot{margin-top:auto;padding-top:22px;text-align:center;font-size:12px;color:#9b95b3;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,18px);z-index:99;background:#171528;color:#fff;font-size:14px;font-weight:700;padding:12px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+:focus-visible{outline:3px solid rgba(61,109,255,.75);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){
+  .screen{animation:none}
+  .btn,.opt,.emoji-btn{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="app" id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  var q=location.search||'';
+  if(!/[?&]vk_app_id=/.test(q))return;
+  var s=document.createElement('script');
+  s.src='https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js';
+  s.onload=function(){try{window.vkBridge.send('VKWebAppInit');}catch(e){}};
+  document.head.appendChild(s);
+})();
+</script>
+<script>
+'use strict';
+
+var POOL=[
+  {id:1,q:'Мой идеальный вечер',opts:['Дома с сериалом','Тусовка с друзьями','Прогулка по городу','Игры до утра']},
+  {id:2,q:'Кофе или чай?',opts:['Кофе','Чай','Энергетик','Вода']},
+  {id:3,q:'Выиграл миллион — первым делом',opts:['Отпуск','Машина','Инвестиции','Пушистик']},
+  {id:4,q:'Мой супергеройский навык',opts:['Телепортация','Читать мысли','Останавливать время','Не спать сутками']},
+  {id:5,q:'Перекус по-быстрому',opts:['Шаурма','Пицца','Роллы','Что-то полезное']},
+  {id:6,q:'Моё утро начинается с',opts:['Встаю в 6','Будильник x10','Без будильника','Я ещё не спал']},
+  {id:7,q:'Любимый жанр кино',opts:['Комедии','Ужасы','Фэнтези','Детективы']},
+  {id:8,q:'Море или горы?',opts:['Море','Горы','Лес','Диван']},
+  {id:9,q:'Мой питомец',opts:['Кот','Собака','Оба','Никого']},
+  {id:10,q:'В компании я',opts:['Душа компании','Тихий наблюдатель','Генератор идей','Тот, кто фоткает']},
+  {id:11,q:'Любимый сезон',opts:['Лето','Осень','Зима','Весна']},
+  {id:12,q:'Что я делаю в 3 ночи',opts:['Сплю','Скроллю ленту','Работаю','Ем']},
+  {id:13,q:'Мой спорт',opts:['Зал','Бег','Йога','Киберспорт']},
+  {id:14,q:'В наушниках у меня',opts:['Рэп','Поп','Рок','Подкасты']},
+  {id:15,q:'Мой девиз',opts:['«Ещё 5 минут»','«Всё по плану»','«Да пофиг»','«Я в домике»']},
+  {id:16,q:'Сладость на десерт',opts:['Шоколад','Мороженое','Печенье','Ничего']},
+  {id:17,q:'Мой стиль',opts:['Спорт','Кэжуал','Классика','Что под руку']},
+  {id:18,q:'Утро выходного дня',opts:['Сплю до обеда','Завтрак-ритуал','Прогулка','Дела']},
+  {id:19,q:'Что меня бесит',opts:['Опоздания','Громкая музыка','Спам-звонки','Медленный интернет']},
+  {id:20,q:'Возраст моей души',opts:['Ребёнок','Подросток','Взрослый','Старик']}
+];
+var EMOJIS=['😎','🦊','🐻','🐱','🦄','🐸','👽','🐼'];
+var DEMO_IDS=[1,3,9,5,13,10,20];
+var DEMO_ANS={1:1,3:0,9:0,5:3,13:2,10:2,20:1};
+var KEY='vkurse.v1';
+
+var app=document.getElementById('app');
+var db=loadDB();
+var session=null;
+var createState=null;
+var playerState={name:'',emoji:'🦊'};
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function accName(n){
+  n=String(n||'');
+  if(/[а]$/i.test(n))return n.slice(0,-1)+'у';
+  if(/[я]$/i.test(n))return n.slice(0,-1)+'ю';
+  return n;
+}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function pctOf(score,total){return Math.round(score/total*100);}
+function byScore(a,b){return (b.score-a.score)||(a.at-b.at);}
+
+function seedDB(){
+  function mk(id,name,emoji,score,daysAgo){return {id:id,name:name,emoji:emoji,score:score,total:7,answers:[],at:Date.now()-daysAgo*86400000};}
+  return {
+    v:1,
+    profile:{name:'',emoji:'😎',sound:true},
+    results:{'demo-masha':[
+      mk('d1','Кирилл','🐻',7,3),
+      mk('d2','Алина','🌸',6,2),
+      mk('d3','Стас','🐺',6,2),
+      mk('d4','Лера','🦄',5,1),
+      mk('d5','Дима','🐸',4,1),
+      mk('d6','Настя','🐱',3,1)
+    ]}
+  };
+}
+function loadDB(){
+  try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&typeof o==='object'){o.profile=o.profile||{name:'',emoji:'😎',sound:true};o.results=o.results||{};return o;}}}catch(e){}
+  return seedDB();
+}
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
+
+function b64url(str){
+  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function unb64url(s){
+  s=s.replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length%4)s+='=';
+  return decodeURIComponent(escape(atob(s)));
+}
+function encQuiz(q){
+  var payload={a:q.author,e:q.emoji,q:q.questions.map(function(x){return [x.id,x.answer];})};
+  return b64url(JSON.stringify(payload));
+}
+function decQuiz(token){
+  try{
+    var o=JSON.parse(unb64url(token));
+    if(!o||!Array.isArray(o.q))return null;
+    var qs=o.q.map(function(pair){
+      var p=POOL.filter(function(x){return x.id===pair[0];})[0];
+      return p?{id:p.id,q:p.q,opts:p.opts,answer:pair[1]}:null;
+    }).filter(Boolean);
+    if(qs.length<1)return null;
+    return {token:token,author:String(o.a||'Друг').slice(0,24),emoji:o.e||'😎',questions:qs};
+  }catch(e){return null;}
+}
+function demoQuiz(){
+  return {
+    token:'demo-masha',author:'Маша',emoji:'🦊',
+    questions:DEMO_IDS.map(function(id){
+      var p=POOL.filter(function(x){return x.id===id;})[0];
+      return {id:p.id,q:p.q,opts:p.opts,answer:DEMO_ANS[id]};
+    })
+  };
+}
+function resolveQuiz(token){
+  if(!token)return null;
+  if(token==='demo-masha')return demoQuiz();
+  return decQuiz(token);
+}
+function urlFor(token){return location.href.split('#')[0]+'#/play/'+token;}
+function parseHash(){
+  var h=location.hash.replace(/^#\/?/,'');
+  if(!h)return {name:'home',param:''};
+  var i=h.indexOf('/');
+  if(i<0)return {name:h,param:''};
+  return {name:h.slice(0,i),param:h.slice(i+1)};
+}
+var lastRenderedHash=null;
+function go(path){
+  path=String(path||'');
+  if(path.charAt(0)!=='/')path='/'+path;
+  location.hash='#'+path;
+  if(location.hash!==lastRenderedHash)render();
+}
+
+function verdictFor(p){
+  if(p>=100)return {e:'👑',t:'Ты читаешь меня как открытую книгу',s:'100% совпадение. Такого друга надо беречь.'};
+  if(p>=86)return {e:'🔥',t:'Лучший друг confirmed',s:'Почти всё верно. Ты правда меня знаешь.'};
+  if(p>=71)return {e:'😎',t:'Свой человек',s:'Отличный результат. Пара секретов осталась.'};
+  if(p>=57)return {e:'🙂',t:'Хороший знакомый',s:'Неплохо, но есть что подтянуть.'};
+  if(p>=43)return {e:'🤔',t:'Есть что скрывать',s:'Ты знаешь меня наполовину. Или я хорошо шифруюсь.'};
+  if(p>=29)return {e:'😅',t:'Мы вообще общались?',s:'Кажется, пора познакомиться заново.'};
+  return {e:'🙈',t:'Ты точно про того человека?',s:'Похоже, ты проходил квиз о ком-то другом.'};
+}
+function latestFor(token){
+  var list=db.results[token]||[];
+  if(!list.length)return null;
+  return list.slice().sort(function(a,b){return b.at-a.at;})[0];
+}
+
+var actx=null;
+function sfx(kind){
+  if(db.profile.sound===false)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    var t=actx.currentTime;
+    function tone(f,start,dur,type,gain){
+      var o=actx.createOscillator(),g=actx.createGain();
+      o.type=type||'sine';o.frequency.value=f;
+      o.connect(g);g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001,t+start);
+      g.gain.exponentialRampToValueAtTime(gain||0.05,t+start+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+start+dur);
+      o.start(t+start);o.stop(t+start+dur+0.03);
+    }
+    if(kind==='tick')tone(640,0,0.07,'triangle',0.05);
+    if(kind==='select'){tone(520,0,0.07,'triangle',0.05);tone(720,0.06,0.09,'triangle',0.045);}
+    if(kind==='win'){[523,659,784,1046].forEach(function(f,i){tone(f,i*0.09,0.18,'sine',0.055);});}
+  }catch(e){}
+}
+
+var fxTimer=null;
+function confetti(){
+  try{if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;}catch(e){}
+  var cv=document.getElementById('fx');
+  if(!cv)return;
+  var ctx=cv.getContext('2d');
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=window.innerWidth*dpr;cv.height=window.innerHeight*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var colors=['#4b7bff','#8a3dff','#ff9f1c','#12b981','#ff5470','#ffffff'];
+  var parts=[];
+  for(var i=0;i<150;i++){
+    parts.push({
+      x:Math.random()*window.innerWidth,
+      y:-20-Math.random()*window.innerHeight*0.5,
+      vx:(Math.random()-0.5)*2.6,vy:2+Math.random()*3.4,
+      s:5+Math.random()*7,r:Math.random()*Math.PI,vr:(Math.random()-0.5)*0.24,
+      c:colors[Math.floor(Math.random()*colors.length)]
+    });
+  }
+  var t0=performance.now();
+  function frame(now){
+    ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+    var alive=false;
+    for(var i=0;i<parts.length;i++){
+      var p=parts[i];
+      p.x+=p.vx;p.y+=p.vy;p.vy+=0.055;p.r+=p.vr;
+      if(p.y<window.innerHeight+30){
+        alive=true;
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);
+        ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.62);ctx.restore();
+      }
+    }
+    if(alive&&now-t0<4000){fxTimer=requestAnimationFrame(frame);}
+    else{ctx.clearRect(0,0,window.innerWidth,window.innerHeight);}
+  }
+  cancelAnimationFrame(fxTimer);
+  fxTimer=requestAnimationFrame(frame);
+}
+
+function toast(msg){
+  var t=document.getElementById('toast');
+  if(!t)return;
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t=setTimeout(function(){t.classList.remove('show');},2300);
+}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);return true;}catch(e){}
+  var ta=document.createElement('textarea');
+  ta.value=text;ta.setAttribute('readonly','');
+  ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  var ok=false;
+  try{ok=document.execCommand('copy');}catch(e){}
+  ta.remove();
+  return ok;
+}
+function shareToVK(token){
+  var url=urlFor(token),quiz=resolveQuiz(token);
+  var text=quiz?('Проверь, насколько хорошо ты знаешь '+accName(quiz.author)+' 👀'):'Проверь себя в квизе «вкурсе»';
+  try{if(window.vkBridge&&window.vkBridge.send){window.vkBridge.send('VKWebAppShare',{link:url});return;}}catch(e){}
+  window.open('https://vk.com/share.php?url='+encodeURIComponent(url)+'&title='+encodeURIComponent(text),'_blank','noopener');
+}
+function shareToOK(token){
+  var url=urlFor(token),quiz=resolveQuiz(token);
+  var text=quiz?('Проверь, насколько хорошо ты знаешь '+accName(quiz.author)+' 👀'):'Проверь себя в квизе «вкурсе»';
+  window.open('https://connect.ok.ru/offer?url='+encodeURIComponent(url)+'&title='+encodeURIComponent(text),'_blank','noopener');
+}
+async function doShare(token){
+  var url=urlFor(token),quiz=resolveQuiz(token);
+  var text=quiz?('Проверь, насколько хорошо ты знаешь '+accName(quiz.author)+' 👀'):'Проверь себя в квизе «вкурсе»';
+  if(navigator.share){
+    try{await navigator.share({title:'Вкурсе',text:text,url:url});return;}
+    catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  if(await copyText(text+'\n'+url))toast('Ссылка скопирована — отправь другу');
+  else toast('Скопируй ссылку из поля');
+}
+
+function header(){
+  return '<header class="hdr">'+
+    '<button class="brand" data-act="home" aria-label="На главную">'+
+      '<span class="brand-mark">в</span>'+
+      '<span class="brand-name">вкурсе<span>?</span></span>'+
+    '</button>'+
+    '<button class="sound" data-act="sound" aria-label="Переключить звук">'+(db.profile.sound===false?'🔇':'🔊')+'</button>'+
+  '</header>';
+}
+function footer(){
+  return '<footer class="foot">Демо-прототип для ВК и ОК · результаты хранятся в этом браузере</footer>';
+}
+function errorView(title,text){
+  return '<section class="screen"><p class="eyebrow">упс</p><h1 class="h2">'+esc(title)+'</h1>'+
+    '<p class="lead">'+esc(text)+'</p>'+
+    '<button class="btn btn-primary" data-act="home">На главную</button></section>';
+}
+
+function homeView(){
+  var list=(db.results['demo-masha']||[]).slice().sort(byScore);
+  var top=list.slice(0,3);
+  var rows=top.map(function(r,i){
+    var medal=['🥇','🥈','🥉'][i];
+    return '<div class="prow"><span class="pmed">'+medal+'</span><span class="pav">'+r.emoji+'</span>'+
+      '<span class="pname">'+esc(r.name)+'</span><span class="ppct">'+pctOf(r.score,r.total)+'%</span></div>';
+  }).join('');
+  return '<section class="screen">'+
+    '<p class="eyebrow">квиз о тебе</p>'+
+    '<h1>Кто из друзей <span class="hl">реально</span> тебя знает?</h1>'+
+    '<p class="lead">Ответь на 7 вопросов о себе. Друзья угадывают. Побеждает тот, кто знает тебя лучше всех.</p>'+
+    '<button class="btn btn-primary" id="btn-create" data-act="create">Создать квиз — 30 секунд</button>'+
+    '<div class="chips"><span class="chip">⚡ 30 секунд</span><span class="chip">🎯 7 вопросов</span><span class="chip">🏆 лидерборд друзей</span></div>'+
+    '<div class="peek">'+
+      '<div class="peek-top"><span class="live"></span> Лидерборд Маши <span class="peek-count">'+list.length+' прошли</span></div>'+
+      rows+
+      '<div class="peek-foot">А ты в списке? Пройди демо-квиз ниже ↓</div>'+
+    '</div>'+
+    '<div class="stack">'+
+      '<button class="btn btn-ghost" id="btn-demo" data-act="demo">Пройти демо-квиз Маши</button>'+
+      '<button class="btn btn-ghost" id="btn-have" data-act="have">У меня есть ссылка</button>'+
+    '</div>'+
+    '<div class="have" id="have-box" hidden>'+
+      '<label class="field"><span>Ссылка или код квиза</span><input id="inp-link" type="text" placeholder="Вставь ссылку от друга"></label>'+
+      '<button class="btn btn-primary" id="btn-open-link" data-act="open-link">Открыть квиз</button>'+
+    '</div>'+
+  '</section>';
+}
+
+function sample7(){
+  var a=POOL.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  return a.slice(0,7);
+}
+function qCard(q,idx){
+  return '<div class="qcard" data-qcard="'+idx+'" data-qid="'+q.id+'">'+
+    '<div class="qno">Вопрос '+(idx+1)+' из 7</div>'+
+    '<h3>'+esc(q.q)+'</h3>'+
+    '<div class="opts">'+q.opts.map(function(o,i){
+      return '<button type="button" class="opt" data-act="pick" data-q="'+q.id+'" data-i="'+i+'" aria-pressed="false">'+
+        '<span class="letter">'+'АБВГ'[i]+'</span><span>'+esc(o)+'</span></button>';
+    }).join('')+'</div>'+
+  '</div>';
+}
+function createView(){
+  createState={name:'',emoji:EMOJIS[0],qs:sample7(),answers:{}};
+  return '<section class="screen">'+
+    '<p class="eyebrow">конструктор</p>'+
+    '<h1 class="h2">Собери квиз о себе</h1>'+
+    '<p class="lead">Ответь на 7 вопросов о себе. Друзья попробуют угадать — а ты узнаешь, кто знает тебя лучше всех.</p>'+
+    '<div class="card">'+
+      '<label class="field"><span>Твоё имя</span><input id="inp-name" type="text" maxlength="20" placeholder="Например, Маша" value="'+esc(createState.name)+'" autocomplete="given-name"></label>'+
+      '<div class="field"><span>Аватар</span><div class="emoji-row">'+EMOJIS.map(function(e){
+        return '<button type="button" class="emoji-btn" data-act="emoji" data-e="'+e+'" aria-pressed="'+(e===createState.emoji)+'">'+e+'</button>';
+      }).join('')+'</div></div>'+
+    '</div>'+
+    '<div class="qlist">'+createState.qs.map(qCard).join('')+'</div>'+
+    '<div class="dock">'+
+      '<div class="progress"><i id="make-progress"></i></div>'+
+      '<button class="btn btn-primary" id="btn-make" data-act="make" disabled>Ответь на все вопросы</button>'+
+    '</div>'+
+  '</section>';
+}
+function updateCreateDock(){
+  if(!createState)return;
+  var n=Object.keys(createState.answers).length;
+  var total=createState.qs.length;
+  var bar=document.getElementById('make-progress');
+  var btn=document.getElementById('btn-make');
+  if(bar)bar.style.width=(n/total*100)+'%';
+  if(btn){
+    btn.disabled=n<total;
+    btn.textContent=n<total?('Ответь ещё '+(total-n)):'Создать квиз';
+  }
+}
+
+function shareView(token){
+  var quiz=resolveQuiz(token);
+  if(!quiz)return errorView('Квиз не найден','Похоже, ссылка побилась. Начни заново — это быстро.');
+  var url=urlFor(token);
+  var isFile=location.protocol==='file:';
+  var shown=isFile?token:url;
+  var hint=isFile?'<p class="linkhint">Это код квиза. Друг откроет игру и вставит его в «У меня есть ссылка».</p>':'';
+  return '<section class="screen">'+
+    '<div class="success-badge">✓</div>'+
+    '<h1 class="h2" id="share-title">Квиз готов!</h1>'+
+    '<p class="lead">Отправь ссылку друзьям. Пусть докажут, что реально тебя знают.</p>'+
+    '<div class="card quiz-card">'+
+      '<div class="avatar">'+quiz.emoji+'</div>'+
+      '<div><b>'+esc(quiz.author)+'</b><span>'+quiz.questions.length+' вопросов о тебе</span></div>'+
+    '</div>'+
+    '<div class="linkbox">'+
+      '<input id="inp-share" type="text" readonly value="'+esc(shown)+'" aria-label="Ссылка на квиз">'+
+      '<button class="btn btn-soft" data-act="copy">Копировать</button>'+
+    '</div>'+
+    hint+
+    '<div class="socrow">'+
+      '<button class="btn vk" data-act="share-vk">ВКонтакте</button>'+
+      '<button class="btn ok" data-act="share-ok">Одноклассники</button>'+
+    '</div>'+
+    '<div class="stack">'+
+      '<button class="btn btn-ghost" id="btn-play-own" data-act="play-own">Посмотреть, как видят друзья</button>'+
+      '<button class="btn btn-ghost" data-act="board">Лидерборд</button>'+
+    '</div>'+
+  '</section>';
+}
+
+function playView(token){
+  var quiz=resolveQuiz(token);
+  if(!quiz)return errorView('Квиз не найден','Ссылка повреждена или устарела.');
+  if(session&&session.token===token&&session.started&&!session.done){
+    return quizView(quiz);
+  }
+  playerState={name:'',emoji:'🦊'};
+  return '<section class="screen invite">'+
+    '<div class="avatar">'+quiz.emoji+'</div>'+
+    '<p class="eyebrow">тебя приглашают</p>'+
+    '<h1 class="h2">'+esc(quiz.author)+' приглашает</h1>'+
+    '<p class="lead">Угадай 7 ответов. В конце узнаешь, насколько хорошо ты знаешь '+esc(accName(quiz.author))+'.</p>'+
+    '<div class="card">'+
+      '<label class="field"><span>Как тебя зовут?</span><input id="inp-player" type="text" maxlength="20" placeholder="Твоё имя" value="'+esc(playerState.name)+'" autocomplete="given-name"></label>'+
+      '<div class="field"><span>Аватар</span><div class="emoji-row">'+EMOJIS.map(function(e){
+        return '<button type="button" class="emoji-btn" data-act="pemoji" data-e="'+e+'" aria-pressed="'+(e===playerState.emoji)+'">'+e+'</button>';
+      }).join('')+'</div></div>'+
+    '</div>'+
+    '<button class="btn btn-primary" id="btn-start" data-act="start">Погнали</button>'+
+  '</section>';
+}
+function quizView(quiz){
+  var total=quiz.questions.length;
+  var step=Math.max(0,Math.min(session.step,total-1));
+  var q=quiz.questions[step];
+  var p=Math.round(step/total*100);
+  return '<section class="screen">'+
+    '<div class="qhead"><span>Вопрос '+(step+1)+' из '+total+'</span><button class="linkbtn" data-act="quit">Выйти</button></div>'+
+    '<div class="progress"><i style="width:'+p+'%"></i></div>'+
+    '<h2 class="qtitle">'+esc(q.q)+'</h2>'+
+    '<div class="options">'+q.opts.map(function(o,i){
+      return '<button type="button" class="opt big" data-act="answer" data-i="'+i+'"><span class="letter">'+'АБВГ'[i]+'</span><span>'+esc(o)+'</span></button>';
+    }).join('')+'</div>'+
+  '</section>';
+}
+
+function finishQuiz(){
+  var quiz=session.quiz;
+  var score=0;
+  quiz.questions.forEach(function(q,i){if(session.answers[i]===q.answer)score++;});
+  var result={id:uid(),token:session.token,name:session.name||'Друг',emoji:session.emoji||'🐱',score:score,total:quiz.questions.length,answers:session.answers.slice(),at:Date.now()};
+  if(!db.results[session.token])db.results[session.token]=[];
+  db.results[session.token].push(result);
+  saveDB();
+  session.result=result;
+  session.done=true;
+  sfx(score/quiz.questions.length>=0.7?'win':'select');
+  go('/result/'+session.token);
+}
+
+function resultView(token){
+  var quiz=resolveQuiz(token);
+  if(!quiz)return errorView('Результат не найден','Ссылка повреждена.');
+  var res=(session&&session.result&&session.result.token===token)?session.result:latestFor(token);
+  if(!res)return errorView('Результата пока нет','Пройди квиз — и он появится здесь.');
+  var p=pctOf(res.score,res.total),v=verdictFor(p);
+  var breakdown='';
+  if(res.answers&&res.answers.length){
+    breakdown='<div class="card breakdown"><h3>Разбор ответов</h3>'+quiz.questions.map(function(q,i){
+      var mine=res.answers[i];
+      var ok=mine===q.answer;
+      var mineText=(mine!=null&&q.opts[mine]!=null)?q.opts[mine]:'—';
+      return '<div class="brow"><div class="bq">'+esc(q.q)+'</div><div class="ba">Твой ответ: <b class="'+(ok?'bok':'bno')+'">'+esc(mineText)+'</b>'+
+        (ok?'':' · на самом деле: <b class="bok">'+esc(q.opts[q.answer])+'</b>')+'</div></div>';
+    }).join('')+'</div>';
+  }
+  return '<section class="screen result">'+
+    '<p class="eyebrow">результат</p>'+
+    '<div class="ring">'+
+      '<svg width="190" height="190" viewBox="0 0 190 190" aria-hidden="true">'+
+        '<defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b7bff"/><stop offset="1" stop-color="#8a3dff"/></linearGradient></defs>'+
+        '<circle cx="95" cy="95" r="82" fill="none" stroke="#ece7f9" stroke-width="16"/>'+
+        '<circle id="ring-arc" cx="95" cy="95" r="82" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="515.2" stroke-dashoffset="515.2" transform="rotate(-90 95 95)"/>'+
+      '</svg>'+
+      '<div class="num"><span id="pct-num">0</span><small>%</small></div>'+
+    '</div>'+
+    '<div class="verdict-emoji">'+v.e+'</div>'+
+    '<h1 class="verdict-title">'+v.t+'</h1>'+
+    '<p class="verdict-sub">Ты знаешь '+esc(accName(quiz.author))+' на '+p+'%</p>'+
+    '<div class="result-actions">'+
+      '<button class="btn btn-ghost" data-act="card">Карточка</button>'+
+      '<button class="btn btn-ghost" data-act="share">Поделиться</button>'+
+    '</div>'+
+    breakdown+
+    '<button class="btn btn-ghost" data-act="board" style="margin-bottom:14px">Кто ещё проходил →</button>'+
+    '<button class="btn btn-primary" data-act="create">Теперь проверь друзей — создать квиз</button>'+
+  '</section>';
+}
+function afterResult(){
+  var token=parseHash().param;
+  var res=(session&&session.result&&session.result.token===token)?session.result:latestFor(token);
+  if(!res)return;
+  var p=pctOf(res.score,res.total);
+  var arc=document.getElementById('ring-arc');
+  var num=document.getElementById('pct-num');
+  if(arc){
+    arc.style.transition='stroke-dashoffset .9s ease';
+    setTimeout(function(){arc.style.strokeDashoffset=String(515.2*(1-p/100));},30);
+  }
+  if(num){
+    num.textContent=String(p);
+    var reduced=false;
+    try{reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+    if(!reduced&&!document.hidden){
+      num.textContent='0';
+      var t0=performance.now();
+      (function step(t){
+        var k=Math.min(1,(t-t0)/800);
+        var e=1-Math.pow(1-k,3);
+        num.textContent=String(Math.round(p*e));
+        if(k<1)requestAnimationFrame(step);
+      })(performance.now());
+      setTimeout(function(){num.textContent=String(p);},1000);
+    }
+  }
+  if(p>=71)confetti();
+}
+
+function boardView(token){
+  var quiz=resolveQuiz(token);
+  if(!quiz)return errorView('Квиз не найден','Ссылка повреждена или устарела.');
+  var list=(db.results[token]||[]).slice().sort(byScore);
+  var meId=session&&session.result?session.result.id:null;
+  var rows=list.length?list.map(function(r,i){
+    var place=i<3?['🥇','🥈','🥉'][i]:String(i+1);
+    return '<div class="lrow'+(r.id===meId?' me':'')+'">'+
+      '<span class="lplace">'+place+'</span>'+
+      '<span class="lav">'+(r.emoji||'🙂')+'</span>'+
+      '<span class="lname">'+esc(r.name)+(r.id===meId?' <em>ты</em>':'')+'</span>'+
+      '<span class="lpct">'+pctOf(r.score,r.total)+'%</span>'+
+    '</div>';
+  }).join(''):'<div class="empty">Пока никто не прошёл. Кинь ссылку друзьям — пусть попробуют.</div>';
+  return '<section class="screen">'+
+    '<p class="eyebrow">лидерборд</p>'+
+    '<h1 class="h2">Кто знает '+esc(accName(quiz.author))+' лучше всех</h1>'+
+    '<p class="lead">'+list.length+' человек уже прошли квиз. Результаты сохраняются на устройстве.</p>'+
+    '<div class="board card">'+rows+'</div>'+
+    '<button class="btn btn-primary" data-act="share">Позвать друзей</button>'+
+    '<div class="stack"><button class="btn btn-ghost" data-act="create">Создать свой квиз</button></div>'+
+  '</section>';
+}
+
+function roundRect(x,ax,ay,w,h,r){
+  x.beginPath();
+  x.moveTo(ax+r,ay);
+  x.arcTo(ax+w,ay,ax+w,ay+h,r);
+  x.arcTo(ax+w,ay+h,ax,ay+h,r);
+  x.arcTo(ax,ay+h,ax,ay,r);
+  x.arcTo(ax,ay,ax+w,ay,r);
+  x.closePath();
+}
+function setFittedFont(x,text,weight,size,maxW){
+  var s=size;
+  do{
+    x.font=weight+' '+s+'px ui-sans-serif,"Segoe UI",Arial';
+    if(x.measureText(text).width<=maxW)break;
+    s-=6;
+  }while(s>40);
+}
+function wrapCentered(x,text,cx,y,maxW,lh){
+  var words=String(text).split(' '),line='',lines=[];
+  words.forEach(function(w){
+    var test=line?line+' '+w:w;
+    if(x.measureText(test).width>maxW&&line){lines.push(line);line=w;}
+    else line=test;
+  });
+  if(line)lines.push(line);
+  lines.forEach(function(l,i){x.fillText(l,cx,y+i*lh);});
+}
+function drawCard(result,quiz){
+  var W=1080,H=1350,cv=document.createElement('canvas');
+  cv.width=W;cv.height=H;
+  var x=cv.getContext('2d');
+  var g=x.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#4358ff');g.addColorStop(0.5,'#6b3dff');g.addColorStop(1,'#a03dff');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+
+  x.save();x.globalAlpha=0.10;x.fillStyle='#fff';
+  x.beginPath();x.arc(980,120,320,0,Math.PI*2);x.fill();
+  x.beginPath();x.arc(60,1240,360,0,Math.PI*2);x.fill();
+  x.restore();
+
+  x.fillStyle='rgba(255,255,255,.92)';
+  x.font='800 38px ui-sans-serif,"Segoe UI",Arial';
+  x.textAlign='left';x.textBaseline='alphabetic';
+  x.fillText('вкурсе',72,104);
+
+  var pill='КВИЗ О ТЕБЕ';
+  x.font='800 24px ui-sans-serif,"Segoe UI",Arial';
+  var pw=x.measureText(pill).width+44;
+  roundRect(x,W-72-pw,66,pw,52,26);
+  x.fillStyle='rgba(255,255,255,.16)';x.fill();
+  x.fillStyle='rgba(255,255,255,.85)';
+  x.fillText(pill,W-72-pw+22,100);
+
+  x.fillStyle='rgba(255,255,255,.75)';
+  x.font='700 40px ui-sans-serif,"Segoe UI",Arial';
+  x.fillText('Я знаю',72,262);
+
+  x.fillStyle='#fff';
+  setFittedFont(x,quiz.author,'900',96,W-144);
+  x.fillText(quiz.author,72,372);
+
+  var p=pctOf(result.score,result.total);
+  var cx=W/2,cy=730,r=230;
+  x.lineWidth=46;x.lineCap='round';
+  x.strokeStyle='rgba(255,255,255,.18)';
+  x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.stroke();
+  x.strokeStyle='#fff';
+  x.beginPath();x.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*(p/100));x.stroke();
+
+  x.textAlign='center';x.fillStyle='#fff';
+  setFittedFont(x,p+'%','900',190,r*2-92);
+  x.fillText(p+'%',cx,cy+66);
+
+  var v=verdictFor(p);
+  x.font='800 50px ui-sans-serif,"Segoe UI",Arial';
+  x.fillStyle='#fff';
+  wrapCentered(x,v.t,cx,1066,W-200,60);
+
+  x.font='500 34px ui-sans-serif,"Segoe UI",Arial';
+  x.fillStyle='rgba(255,255,255,.78)';
+  wrapCentered(x,'Мой результат в квизе «вкурсе»',cx,1180,W-220,42);
+
+  x.textAlign='left';
+  x.fillStyle='rgba(255,255,255,.92)';
+  x.font='700 34px ui-sans-serif,"Segoe UI",Arial';
+  x.fillText(result.emoji+' '+result.name,72,1292);
+
+  x.textAlign='right';
+  x.fillStyle='rgba(255,255,255,.72)';
+  x.font='700 26px ui-sans-serif,"Segoe UI",Arial';
+  x.fillText('проверь себя',W-72,1290);
+
+  return cv;
+}
+function currentResultData(){
+  var token=parseHash().param;
+  var quiz=resolveQuiz(token);
+  var res=(session&&session.result&&session.result.token===token)?session.result:latestFor(token);
+  return {quiz:quiz,result:res,token:token};
+}
+function openCard(){
+  var data=currentResultData();
+  if(!data.quiz||!data.result){toast('Нет результата для карточки');return;}
+  var cv=drawCard(data.result,data.quiz);
+  var url=cv.toDataURL('image/png');
+  var ov=document.createElement('div');
+  ov.className='overlay';
+  ov.innerHTML='<div class="ovcard">'+
+    '<img src="'+url+'" alt="Карточка результата">'+
+    '<div class="ovacts">'+
+      '<a class="btn btn-primary" download="vkurse-'+esc(data.result.name)+'.png" href="'+url+'">Скачать</a>'+
+      '<button class="btn btn-ghost" data-act="close-card">Закрыть</button>'+
+    '</div>'+
+    '<p class="ovhint">Сохрани карточку и выложи в сторис — пусть друзья проверят себя.</p>'+
+  '</div>';
+  document.body.appendChild(ov);
+  document.body.style.overflow='hidden';
+  function close(){ov.remove();document.body.style.overflow='';}
+  ov.addEventListener('click',function(e){
+    if(e.target===ov||(e.target.closest&&e.target.closest('[data-act="close-card"]'))){close();}
+  });
+}
+
+function render(){
+  lastRenderedHash=location.hash;
+  var r=parseHash();
+  var body='';
+  if(r.name==='create')body=createView();
+  else if(r.name==='share')body=shareView(r.param);
+  else if(r.name==='play')body=playView(r.param);
+  else if(r.name==='result')body=resultView(r.param);
+  else if(r.name==='board')body=boardView(r.param);
+  else body=homeView();
+  app.innerHTML=header()+body+footer();
+  if(r.name==='result')afterResult();
+  window.scrollTo(0,0);
+}
+
+async function onClick(e){
+  var el=e.target.closest?e.target.closest('[data-act]'):null;
+  if(!el)return;
+  var act=el.getAttribute('data-act');
+  var r=parseHash();
+  if(act==='home'){go('/');}
+  else if(act==='create'){go('/create');}
+  else if(act==='demo'){go('/play/demo-masha');}
+  else if(act==='have'){
+    var box=document.getElementById('have-box');
+    if(box){box.hidden=false;var inp=document.getElementById('inp-link');if(inp)inp.focus();}
+  }
+  else if(act==='open-link'){
+    var inp2=document.getElementById('inp-link');
+    var token=extractToken(inp2?inp2.value:'');
+    if(token)go('/play/'+token);else toast('Не похоже на ссылку или код');
+  }
+  else if(act==='sound'){
+    db.profile.sound=db.profile.sound===false;
+    saveDB();
+    el.textContent=db.profile.sound===false?'🔇':'🔊';
+    sfx('tick');
+  }
+  else if(act==='emoji'){
+    if(!createState)return;
+    createState.emoji=el.getAttribute('data-e');
+    el.parentElement.querySelectorAll('.emoji-btn').forEach(function(b){b.setAttribute('aria-pressed',b===el?'true':'false');});
+    sfx('tick');
+  }
+  else if(act==='pemoji'){
+    playerState.emoji=el.getAttribute('data-e');
+    el.parentElement.querySelectorAll('.emoji-btn').forEach(function(b){b.setAttribute('aria-pressed',b===el?'true':'false');});
+    sfx('tick');
+  }
+  else if(act==='pick'){
+    if(!createState)return;
+    var qid=parseInt(el.getAttribute('data-q'),10);
+    var idx=parseInt(el.getAttribute('data-i'),10);
+    createState.answers[qid]=idx;
+    var card=el.closest('.qcard');
+    if(card)card.querySelectorAll('.opt').forEach(function(b){b.setAttribute('aria-pressed',b===el?'true':'false');});
+    sfx('select');
+    updateCreateDock();
+  }
+  else if(act==='make'){
+    if(!createState)return;
+    var name=(createState.name||'').trim();
+    if(!name){toast('Сначала напиши имя');var ni=document.getElementById('inp-name');if(ni)ni.focus();return;}
+    if(Object.keys(createState.answers).length<createState.qs.length){toast('Ответь на все 7 вопросов');return;}
+    var quiz={author:name,emoji:createState.emoji,questions:createState.qs.map(function(q){
+      return {id:q.id,q:q.q,opts:q.opts,answer:createState.answers[q.id]};
+    })};
+    var token=encQuiz(quiz);
+    createState=null;
+    sfx('win');
+    go('/share/'+token);
+  }
+  else if(act==='copy'){
+    var shareInp=document.getElementById('inp-share');
+    var text=shareInp?shareInp.value:urlFor(r.param);
+    if(await copyText(text))toast('Ссылка скопирована');
+    else toast('Не удалось скопировать');
+  }
+  else if(act==='share-vk'){shareToVK(r.param);}
+  else if(act==='share-ok'){shareToOK(r.param);}
+  else if(act==='share'){doShare(r.param);}
+  else if(act==='play-own'){if(r.param)go('/play/'+r.param);}
+  else if(act==='board'){if(r.param)go('/board/'+r.param);}
+  else if(act==='start'){
+    var quiz2=resolveQuiz(r.param);
+    if(!quiz2)return;
+    var pname=(playerState.name||'').trim()||'Друг';
+    session={token:r.param,quiz:quiz2,started:true,done:false,step:0,answers:[],name:pname,emoji:playerState.emoji};
+    sfx('select');
+    render();
+  }
+  else if(act==='answer'){
+    if(!session)return;
+    session.answers[session.step]=parseInt(el.getAttribute('data-i'),10);
+    sfx('tick');
+    if(session.step>=session.quiz.questions.length-1)finishQuiz();
+    else{session.step++;render();}
+  }
+  else if(act==='quit'){session=null;go('/');}
+  else if(act==='card'){openCard();}
+}
+function extractToken(v){
+  v=String(v||'').trim();
+  if(!v)return null;
+  var m=v.match(/#\/(?:play|quiz)\/([A-Za-z0-9_-]+)/);
+  if(m)return m[1];
+  if(/^[A-Za-z0-9_-]{4,}$/.test(v))return v;
+  return null;
+}
+function onInput(e){
+  var el=e.target;
+  if(el.id==='inp-name'&&createState){createState.name=el.value;}
+  if(el.id==='inp-player'){playerState.name=el.value;}
+}
+
+app.addEventListener('click',function(e){onClick(e);});
+app.addEventListener('input',onInput);
+
+if(window.vkBridge&&window.vkBridge.send){try{window.vkBridge.send('VKWebAppInit');}catch(e){}}
+window.addEventListener('hashchange',function(){if(location.hash!==lastRenderedHash)render();});
+render();
+</script>
+</body>
+</html>
