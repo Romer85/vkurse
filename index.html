@@ -196,9 +196,16 @@ var EMOJIS=['😎','🦊','🐻','🐱','🦄','🐸','👽','🐼'];
 var DEMO_IDS=[1,3,9,5,13,10,20];
 var DEMO_ANS={1:1,3:0,9:0,5:3,13:2,10:2,20:1};
 var KEY='vkurse.v1';
+var SB_URL='https://klauleosqencxiarqrcu.supabase.co';
+var SB_KEY='sb_publishable_i9SL2UpzdEzbqMk4A0qiLw_yTgs3hxs';
+var SB_ON=!!(SB_URL&&location.protocol!=='file:');
+var serverBoards={};
+var boardLoading={};
 
 var app=document.getElementById('app');
 var db=loadDB();
+if(!db.profile)db.profile={name:'',emoji:'😎',sound:true};
+if(!db.profile.pid){db.profile.pid='w'+uid();saveDB();}
 var session=null;
 var createState=null;
 var playerState={name:'',emoji:'🦊'};
@@ -625,17 +632,37 @@ function quizView(quiz){
   '</section>';
 }
 
-function finishQuiz(){
+async function finishQuiz(){
   var quiz=session.quiz;
   var score=0;
   quiz.questions.forEach(function(q,i){if(session.answers[i]===q.answer)score++;});
-  var result={id:uid(),token:session.token,name:session.name||'Друг',emoji:session.emoji||'🐱',score:score,total:quiz.questions.length,answers:session.answers.slice(),at:Date.now()};
+  var vkId=(VK.user&&VK.user.id)?('vk'+VK.user.id):null;
+  var result={id:uid(),uid:vkId||db.profile.pid,token:session.token,name:session.name||'Друг',emoji:session.emoji||'🐱',score:score,total:quiz.questions.length,answers:session.answers.slice(),at:Date.now()};
+  if(SB_ON&&session.token!=='demo-masha'){
+    try{
+      var resp=await fetch(SB_URL+'/rest/v1/results?on_conflict=quiz_token,user_id',{
+        method:'POST',
+        headers:{
+          'apikey':SB_KEY,
+          'Authorization':'Bearer '+SB_KEY,
+          'Content-Type':'application/json',
+          'Prefer':'return=representation,resolution=merge-duplicates'
+        },
+        body:JSON.stringify([{quiz_token:session.token,user_id:result.uid,name:result.name,emoji:result.emoji,score:result.score,total:result.total,created_at:result.at}])
+      });
+      if(resp.ok){
+        var rows=await resp.json();
+        if(rows&&rows[0]&&typeof rows[0].score==='number')result.score=rows[0].score;
+        delete serverBoards[session.token];
+      }
+    }catch(e){}
+  }
   if(!db.results[session.token])db.results[session.token]=[];
   db.results[session.token].push(result);
   saveDB();
   session.result=result;
   session.done=true;
-  sfx(score/quiz.questions.length>=0.7?'win':'select');
+  sfx(result.score/quiz.questions.length>=0.7?'win':'select');
   go('/result/'+session.token);
 }
 
@@ -711,25 +738,45 @@ function afterResult(){
 function boardView(token){
   var quiz=resolveQuiz(token);
   if(!quiz)return errorView('Квиз не найден','Ссылка повреждена или устарела.');
-  var list=(db.results[token]||[]).slice().sort(byScore);
-  var meId=session&&session.result?session.result.id:null;
+  var list=serverBoards[token]||(db.results[token]||[]).slice().sort(byScore);
+  var meId=session&&session.result?(session.result.uid||session.result.id):null;
+  if(SB_ON&&token!=='demo-masha'&&!serverBoards[token]&&!boardLoading[token])apiLoadBoard(token);
   var rows=list.length?list.map(function(r,i){
+    var rid=r.uid||r.id;
     var place=i<3?['🥇','🥈','🥉'][i]:String(i+1);
-    return '<div class="lrow'+(r.id===meId?' me':'')+'">'+
+    return '<div class="lrow'+(rid===meId?' me':'')+'">'+
       '<span class="lplace">'+place+'</span>'+
       '<span class="lav">'+(r.emoji||'🙂')+'</span>'+
-      '<span class="lname">'+esc(r.name)+(r.id===meId?' <em>ты</em>':'')+'</span>'+
+      '<span class="lname">'+esc(r.name)+(rid===meId?' <em>ты</em>':'')+'</span>'+
       '<span class="lpct">'+pctOf(r.score,r.total)+'%</span>'+
     '</div>';
   }).join(''):'<div class="empty">Пока никто не прошёл. Кинь ссылку друзьям — пусть попробуют.</div>';
   return '<section class="screen">'+
     '<p class="eyebrow">лидерборд</p>'+
     '<h1 class="h2">Кто знает '+esc(accName(quiz.author))+' лучше всех</h1>'+
-    '<p class="lead">'+list.length+' человек уже прошли квиз. Результаты сохраняются на устройстве.</p>'+
+    '<p class="lead">'+list.length+' человек уже прошли квиз. '+(SB_ON?'Результаты общие для всех.':'Результаты сохраняются на устройстве.')+'</p>'+
     '<div class="board card">'+rows+'</div>'+
     (VK.on?'<button class="btn btn-primary" data-act="invite">Позвать друзей</button>':'<button class="btn btn-primary" data-act="share">Позвать друзей</button>')+
     '<div class="stack"><button class="btn btn-ghost" data-act="create">Создать свой квиз</button></div>'+
   '</section>';
+}
+function apiLoadBoard(token){
+  boardLoading[token]=true;
+  var q='?quiz_token=eq.'+encodeURIComponent(token)+'&select=name,emoji,score,total,user_id,created_at&order=score.desc,created_at.asc&limit=50';
+  fetch(SB_URL+'/rest/v1/results'+q,{
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
+  })
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(d){
+      boardLoading[token]=false;
+      if(!Array.isArray(d))return;
+      serverBoards[token]=d.map(function(x){
+        return {id:x.user_id,uid:x.user_id,name:x.name,emoji:x.emoji,score:x.score,total:x.total,at:x.created_at};
+      });
+      var r=parseHash();
+      if(r.name==='board'&&r.param===token)render();
+    })
+    .catch(function(){boardLoading[token]=false;});
 }
 
 function roundRect(x,ax,ay,w,h,r){
