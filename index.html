@@ -27,6 +27,9 @@ body{
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
 .app{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:14px 18px calc(26px + env(safe-area-inset-bottom))}
 .hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 0 10px}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.vk-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line);display:block}
+.vk-greet{margin:-2px 0 10px;font-size:13.5px;font-weight:800;color:var(--vk-deep)}
 .brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
 .brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:21px;background:linear-gradient(140deg,#4b7bff,#7a3dff);box-shadow:0 10px 22px -10px rgba(90,60,255,.8)}
 .brand-name{font-weight:900;font-size:20px;letter-spacing:-.03em;line-height:1}
@@ -160,7 +163,7 @@ input::placeholder{color:#a49dbb;font-weight:600}
   if(!/[?&]vk_app_id=/.test(q))return;
   var s=document.createElement('script');
   s.src='https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js';
-  s.onload=function(){try{window.vkBridge.send('VKWebAppInit');}catch(e){}};
+  s.onload=function(){window.__vkBridgeReady=true;try{window.vkBridge.send('VKWebAppInit');}catch(e){}if(window.VKOnReady)window.VKOnReady();};
   document.head.appendChild(s);
 })();
 </script>
@@ -199,6 +202,36 @@ var db=loadDB();
 var session=null;
 var createState=null;
 var playerState={name:'',emoji:'🦊'};
+
+var VK={on:/[?&]vk_app_id=/.test(location.search),ready:false,bridge:null,user:null};
+function initVK(){
+  if(!VK.on||VK.ready)return;
+  if(!window.vkBridge||!window.vkBridge.send)return;
+  VK.ready=true;VK.bridge=window.vkBridge;
+  try{VK.bridge.send('VKWebAppInit');}catch(e){}
+  VK.bridge.send('VKWebAppGetUserInfo').then(function(u){
+    if(u&&u.id){VK.user=u;applyVKUser();}
+  }).catch(function(){});
+}
+function applyVKUser(){
+  var u=VK.user;if(!u)return;
+  var g=document.getElementById('vk-greet');
+  if(g){g.textContent='Привет, '+(u.first_name||'друг')+' 👋';g.hidden=false;}
+  var av=document.getElementById('vk-avatar');
+  if(u.photo_100){
+    if(!av){
+      av=document.createElement('img');av.className='vk-avatar';av.id='vk-avatar';av.alt='';
+      var right=document.querySelector('.hdr-right');
+      if(right)right.insertBefore(av,right.firstChild);
+    }
+    av.src=u.photo_100;
+  }
+  var ci=document.getElementById('inp-name');
+  if(ci&&createState&&!createState.name&&u.first_name){createState.name=u.first_name;ci.value=u.first_name;}
+  var pi=document.getElementById('inp-player');
+  if(pi&&!playerState.name&&u.first_name){playerState.name=u.first_name;pi.value=u.first_name;}
+}
+window.VKOnReady=initVK;
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function accName(n){
@@ -402,14 +435,39 @@ async function doShare(token){
   if(await copyText(text+'\n'+url))toast('Ссылка скопирована — отправь другу');
   else toast('Скопируй ссылку из поля');
 }
+function inviteFriends(){
+  if(VK.ready&&VK.bridge){
+    try{
+      VK.bridge.send('VKWebAppShowInviteBox').catch(function(){toast('Приглашения недоступны');});
+    }catch(e){toast('Приглашения недоступны');}
+    return;
+  }
+  doShare(parseHash().param);
+}
+function postToWall(token){
+  var d=currentResultData();
+  if(!d.quiz||!d.result){doShare(token);return;}
+  var p=pctOf(d.result.score,d.result.total);
+  var msg='Я знаю '+accName(d.quiz.author)+' на '+p+'%. А ты? Пройди квиз «Вкурсе»: '+urlFor(token);
+  if(VK.ready&&VK.bridge){
+    try{
+      VK.bridge.send('VKWebAppShowWallPostBox',{message:msg}).catch(function(){doShare(token);});
+    }catch(e){doShare(token);}
+    return;
+  }
+  doShare(token);
+}
 
 function header(){
+  var av=VK.user&&VK.user.photo_100?'<img class="vk-avatar" id="vk-avatar" src="'+esc(VK.user.photo_100)+'" alt="">':'';
   return '<header class="hdr">'+
     '<button class="brand" data-act="home" aria-label="На главную">'+
       '<span class="brand-mark">в</span>'+
       '<span class="brand-name">вкурсе<span>?</span></span>'+
     '</button>'+
-    '<button class="sound" data-act="sound" aria-label="Переключить звук">'+(db.profile.sound===false?'🔇':'🔊')+'</button>'+
+    '<div class="hdr-right">'+av+
+      '<button class="sound" data-act="sound" aria-label="Переключить звук">'+(db.profile.sound===false?'🔇':'🔊')+'</button>'+
+    '</div>'+
   '</header>';
 }
 function footer(){
@@ -431,6 +489,7 @@ function homeView(){
   }).join('');
   return '<section class="screen">'+
     '<p class="eyebrow">квиз о тебе</p>'+
+    '<p class="vk-greet" id="vk-greet"'+(VK.user?'':' hidden')+'>'+(VK.user?('Привет, '+esc(VK.user.first_name||'друг')+' 👋'):'')+'</p>'+
     '<h1>Кто из друзей <span class="hl">реально</span> тебя знает?</h1>'+
     '<p class="lead">Ответь на 7 вопросов о себе. Друзья угадывают. Побеждает тот, кто знает тебя лучше всех.</p>'+
     '<button class="btn btn-primary" id="btn-create" data-act="create">Создать квиз — 30 секунд</button>'+
@@ -522,6 +581,7 @@ function shareView(token){
       '<button class="btn vk" data-act="share-vk">ВКонтакте</button>'+
       '<button class="btn ok" data-act="share-ok">Одноклассники</button>'+
     '</div>'+
+    (VK.on?'<button class="btn btn-soft" data-act="invite" style="margin-bottom:12px">Пригласить друзей через ВК</button>':'')+
     '<div class="stack">'+
       '<button class="btn btn-ghost" id="btn-play-own" data-act="play-own">Посмотреть, как видят друзья</button>'+
       '<button class="btn btn-ghost" data-act="board">Лидерборд</button>'+
@@ -612,6 +672,7 @@ function resultView(token){
       '<button class="btn btn-ghost" data-act="card">Карточка</button>'+
       '<button class="btn btn-ghost" data-act="share">Поделиться</button>'+
     '</div>'+
+    (VK.on?'<button class="btn btn-soft" data-act="wall" style="margin-bottom:14px">Опубликовать результат на стене</button>':'')+
     breakdown+
     '<button class="btn btn-ghost" data-act="board" style="margin-bottom:14px">Кто ещё проходил →</button>'+
     '<button class="btn btn-primary" data-act="create">Теперь проверь друзей — создать квиз</button>'+
@@ -666,7 +727,7 @@ function boardView(token){
     '<h1 class="h2">Кто знает '+esc(accName(quiz.author))+' лучше всех</h1>'+
     '<p class="lead">'+list.length+' человек уже прошли квиз. Результаты сохраняются на устройстве.</p>'+
     '<div class="board card">'+rows+'</div>'+
-    '<button class="btn btn-primary" data-act="share">Позвать друзей</button>'+
+    (VK.on?'<button class="btn btn-primary" data-act="invite">Позвать друзей</button>':'<button class="btn btn-primary" data-act="share">Позвать друзей</button>')+
     '<div class="stack"><button class="btn btn-ghost" data-act="create">Создать свой квиз</button></div>'+
   '</section>';
 }
@@ -875,6 +936,8 @@ async function onClick(e){
   else if(act==='share-vk'){shareToVK(r.param);}
   else if(act==='share-ok'){shareToOK(r.param);}
   else if(act==='share'){doShare(r.param);}
+  else if(act==='invite'){inviteFriends();}
+  else if(act==='wall'){postToWall(r.param);}
   else if(act==='play-own'){if(r.param)go('/play/'+r.param);}
   else if(act==='board'){if(r.param)go('/board/'+r.param);}
   else if(act==='start'){
@@ -912,9 +975,11 @@ function onInput(e){
 app.addEventListener('click',function(e){onClick(e);});
 app.addEventListener('input',onInput);
 
-if(window.vkBridge&&window.vkBridge.send){try{window.vkBridge.send('VKWebAppInit');}catch(e){}}
+if(window.vkBridge&&window.vkBridge.send){initVK();}
 window.addEventListener('hashchange',function(){if(location.hash!==lastRenderedHash)render();});
 render();
+initVK();
+if(window.__vkBridgeReady)initVK();
 </script>
 </body>
 </html>
